@@ -2,8 +2,11 @@ import { z } from 'zod';
 import {
   AUDIT_ACTIONS,
   DISCOUNT_TYPES,
+  PAYMENT_METHODS,
   ROLES,
+  TRANSACTION_STATUSES,
   type AuditAction,
+  type DiscountType,
   type PaymentMethod,
   type Role,
   type TransactionStatus,
@@ -312,4 +315,125 @@ export interface UniversalSearchResponse {
   transactions: SearchTransactionItem[];
   purchases: SearchPurchaseItem[];
   suppliers: SupplierOptionDto[];
+}
+
+// ============================================================
+// Fase 4: POS Transactions, Hold Cart & Void
+// ============================================================
+
+export const createTransactionItemSchema = z.object({
+  productId: z.coerce.number().int().positive(),
+  qty: z.coerce.number().int().min(1, 'Kuantitas minimal 1'),
+});
+export type CreateTransactionItemInput = z.infer<typeof createTransactionItemSchema>;
+
+export const createTransactionSchema = z.object({
+  items: z.array(createTransactionItemSchema).min(1, 'Keranjang tidak boleh kosong'),
+  discountType: z.enum(DISCOUNT_TYPES).default('NONE'),
+  discountValue: z.coerce.number().int().min(0).default(0),
+  taxEnabled: z.boolean().default(false),
+  taxRate: z.coerce.number().int().min(0).max(100).default(0),
+  paymentMethod: z.enum(PAYMENT_METHODS),
+  paymentRef: optionalTrimmedString(120),
+  paidAmount: z.coerce.number().int().min(0).default(0),
+});
+export type CreateTransactionInput = z.infer<typeof createTransactionSchema>;
+
+export const voidTransactionSchema = z.object({
+  reason: z.string().trim().min(3, 'Alasan void minimal 3 karakter').max(500),
+});
+export type VoidTransactionInput = z.infer<typeof voidTransactionSchema>;
+
+export const transactionsQuerySchema = paginationQuerySchema.extend({
+  status: z.enum(['all', ...TRANSACTION_STATUSES]).default('all'),
+  paymentMethod: z.enum(['all', ...PAYMENT_METHODS]).default('all'),
+  startDate: z.string().regex(ISO_DATE_RE, 'Format tanggal harus YYYY-MM-DD').optional(),
+  endDate: z.string().regex(ISO_DATE_RE, 'Format tanggal harus YYYY-MM-DD').optional(),
+});
+export type TransactionsQuery = z.infer<typeof transactionsQuerySchema>;
+
+export const createHeldCartSchema = z.object({
+  label: optionalTrimmedString(120),
+  discountType: z.enum(DISCOUNT_TYPES).default('NONE'),
+  discountValue: z.coerce.number().int().min(0).default(0),
+  taxEnabled: z.boolean().default(false),
+  taxRate: z.coerce.number().int().min(0).max(100).default(0),
+  items: z.array(createTransactionItemSchema).min(1, 'Keranjang tidak boleh kosong'),
+});
+export type CreateHeldCartInput = z.infer<typeof createHeldCartSchema>;
+
+export interface TransactionItemDto {
+  id: number;
+  productId: number;
+  productName: string;
+  productBarcode: string | null;
+  productKodeHarga: string | null;
+  unitCost: number;
+  unitPrice: number;
+  qty: number;
+  subtotal: number;
+}
+
+export interface TransactionListItem {
+  id: number;
+  invoiceNumber: string;
+  cashierId: number;
+  cashierName: string;
+  status: TransactionStatus;
+  subtotal: number;
+  discountType: DiscountType;
+  discountValue: number;
+  discountAmount: number;
+  taxEnabled: boolean;
+  taxRate: number;
+  taxAmount: number;
+  grandTotal: number;
+  paymentMethod: PaymentMethod;
+  paymentRef: string | null;
+  paidAmount: number;
+  changeAmount: number;
+  itemCount: number;
+  createdAt: string;
+}
+
+export interface TransactionDetailDto extends TransactionListItem {
+  voidReason: string | null;
+  voidedByName: string | null;
+  voidedAt: string | null;
+  items: TransactionItemDto[];
+  store: Pick<
+    StoreSettingsDto,
+    'storeName' | 'storeAddress' | 'storePhone' | 'receiptFooter'
+  >;
+}
+
+export interface HeldCartSummaryDto {
+  id: number;
+  label: string | null;
+  createdByUserId: number;
+  createdByName: string;
+  discountType: DiscountType;
+  discountValue: number;
+  taxEnabled: boolean;
+  taxRate: number;
+  itemCount: number;
+  totalQty: number;
+  estimatedSubtotal: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ResumedHeldCartItem {
+  product: ProductDto;
+  qty: number;
+}
+
+export interface HeldCartResumeResponse {
+  label: string | null;
+  discountType: DiscountType;
+  discountValue: number;
+  taxEnabled: boolean;
+  taxRate: number;
+  items: ResumedHeldCartItem[];
+  warnings: string[];
 }
