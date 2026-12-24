@@ -6,7 +6,11 @@ import { ApiClientError, apiFetch } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Printer } from '@phosphor-icons/react';
+import { escposManager } from '@/lib/escposPrinter';
+import { Badge } from '@/components/ui/badge';
 import { NumericInput } from '@/components/shared/NumericInput';
+import { PrinterManagerModal } from '@/components/receipt/PrinterManagerModal';
 
 export function SettingsPage() {
   const queryClient = useQueryClient();
@@ -22,6 +26,12 @@ export function SettingsPage() {
   const [receiptFooter, setReceiptFooter] = React.useState('');
   const [defaultTaxEnabled, setDefaultTaxEnabled] = React.useState(false);
   const [defaultTaxRate, setDefaultTaxRate] = React.useState('11');
+  const [printerModalOpen, setPrinterModalOpen] = React.useState(false);
+  const printerState = React.useSyncExternalStore(
+    escposManager.subscribe,
+    escposManager.getSnapshot,
+    escposManager.getSnapshot,
+  );
 
   React.useEffect(() => {
     const s = settingsQuery.data?.settings;
@@ -206,18 +216,42 @@ export function SettingsPage() {
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-5">
-          <CardHeader>
-            <CardTitle>Preview Struk Thermal 58mm</CardTitle>
-            <CardDescription>Pratinjau langsung lebar 32 karakter/baris.</CardDescription>
-          </CardHeader>
-          <CardContent className="flex justify-center">
-            <pre className="w-[264px] overflow-x-auto rounded border border-dashed border-slate-300 bg-white p-3 font-mono text-[11px] leading-[1.35] text-black tabular-nums shadow-sm">
-              {previewLines.join('\n')}
-            </pre>
-          </CardContent>
-        </Card>
+        <div className="space-y-4 lg:col-span-5">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Printer size={18} weight="bold" aria-hidden="true" />
+                Printer Thermal 58mm
+              </CardTitle>
+              <CardDescription>Pairing WebSerial/WebUSB ESC/POS atau fallback browser.</CardDescription>
+            </CardHeader>
+            <CardContent className="flex items-center justify-between gap-2">
+              <Badge variant={printerState.mode === 'disconnected' ? 'default' : 'success'}>
+                {printerState.mode === 'disconnected'
+                  ? 'Fallback Browser'
+                  : printerState.deviceLabel ?? printerState.mode.toUpperCase()}
+              </Badge>
+              <Button variant="outline" size="sm" onClick={() => setPrinterModalOpen(true)}>
+                Kelola Printer
+              </Button>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Preview Struk Thermal 58mm</CardTitle>
+              <CardDescription>Pratinjau langsung lebar 32 karakter/baris.</CardDescription>
+            </CardHeader>
+            <CardContent className="flex justify-center">
+              <pre className="w-[264px] overflow-x-auto rounded border border-dashed border-slate-300 bg-white p-3 font-mono text-[11px] leading-[1.35] text-black tabular-nums shadow-sm">
+                {previewLines.join('\n')}
+              </pre>
+            </CardContent>
+          </Card>
+        </div>
       </div>
+
+      <PrinterManagerModal open={printerModalOpen} onOpenChange={setPrinterModalOpen} />
     </div>
   );
 }

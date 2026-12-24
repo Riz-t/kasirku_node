@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Check, Plus, X } from '@phosphor-icons/react';
+import { Camera, Check, Plus, X } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import type { CategoryDto, ProductDto } from '@kasirku/shared';
 import { ApiClientError, apiFetch } from '@/lib/api';
@@ -16,6 +16,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { FormErrorSummary, type FieldErrorEntry } from '@/components/shared/FormErrorSummary';
 import { NumericInput } from '@/components/shared/NumericInput';
+import { CameraScannerModal } from '@/components/scanner/CameraScannerModal';
+import { useHidScannerHandler } from '@/components/scanner/HidScannerContext';
 
 export interface ProductFormModalProps {
   open: boolean;
@@ -44,9 +46,20 @@ export function ProductFormModal({
   const [stock, setStock] = React.useState('0');
   const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>({});
 
-  // Quick "+" create category inline (Admin only)
+  // Quick "+" create category inline (Admin only) & camera scanner
   const [quickCatOpen, setQuickCatOpen] = React.useState(false);
   const [quickCatName, setQuickCatName] = React.useState('');
+  const [cameraOpen, setCameraOpen] = React.useState(false);
+
+  // Prioritas 30: saat modal Form Produk terbuka, scan HID mengisi barcode TANPA auto-submit
+  useHidScannerHandler(
+    (code) => {
+      setBarcode(code);
+      toast.info(`Barcode diisi: ${code}`);
+    },
+    30,
+    open && !cameraOpen,
+  );
 
   React.useEffect(() => {
     if (open) {
@@ -166,6 +179,7 @@ export function ProductFormModal({
   };
 
   return (
+    <>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl">
         <DialogHeader>
@@ -278,19 +292,32 @@ export function ProductFormModal({
               <label htmlFor="prod-barcode" className="text-sm font-medium">
                 Barcode
               </label>
-              <Input
-                id="prod-barcode"
-                className="font-mono"
-                value={barcode}
-                onChange={(e) => setBarcode(e.target.value)}
-                onKeyDown={(e) => {
-                  // Cegah auto-submit form saat scanner fisik HID menekan Enter
-                  if (e.key === 'Enter') e.preventDefault();
-                }}
-                aria-invalid={Boolean(fieldErrors.barcode)}
-                aria-describedby={fieldErrors.barcode ? 'prod-barcode-err' : undefined}
-                placeholder="mis. 8998866200317"
-              />
+              <div className="flex gap-2">
+                <Input
+                  id="prod-barcode"
+                  data-hid-target="true"
+                  className="font-mono"
+                  value={barcode}
+                  onChange={(e) => setBarcode(e.target.value)}
+                  onKeyDown={(e) => {
+                    // Cegah auto-submit form saat scanner fisik HID menekan Enter
+                    if (e.key === 'Enter') e.preventDefault();
+                  }}
+                  aria-invalid={Boolean(fieldErrors.barcode)}
+                  aria-describedby={fieldErrors.barcode ? 'prod-barcode-err' : undefined}
+                  placeholder="mis. 8998866200317"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  aria-label="Scan barcode produk dengan kamera"
+                  title="Scan Barcode (Auto-tutup)"
+                  onClick={() => setCameraOpen(true)}
+                >
+                  <Camera size={16} weight="bold" aria-hidden="true" />
+                </Button>
+              </div>
               {fieldErrors.barcode ? (
                 <p id="prod-barcode-err" className="text-xs text-[var(--color-destructive-text)]">
                   {fieldErrors.barcode}
@@ -363,5 +390,17 @@ export function ProductFormModal({
         </form>
       </DialogContent>
     </Dialog>
+
+    <CameraScannerModal
+      open={cameraOpen}
+      onOpenChange={setCameraOpen}
+      mode="single"
+      title="Scan Barcode Produk"
+      onScan={(code) => {
+        setBarcode(code);
+        toast.success(`Barcode terbaca: ${code}`);
+      }}
+    />
+    </>
   );
 }

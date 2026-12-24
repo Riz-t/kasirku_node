@@ -23,8 +23,11 @@ import {
 import { toast } from 'sonner';
 import { cn } from '@/lib/cn';
 import { useAuth } from '@/hooks/useAuth';
+import { escposManager } from '@/lib/escposPrinter';
 import { Badge } from '@/components/ui/badge';
 import { GlobalQuickSearch } from '@/components/layout/GlobalQuickSearch';
+import { PrinterManagerModal } from '@/components/receipt/PrinterManagerModal';
+import { HidScannerProvider } from '@/components/scanner/HidScannerContext';
 
 interface NavItem {
   label: string;
@@ -159,9 +162,16 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [searchOpen, setSearchOpen] = React.useState(false);
+  const [printerOpen, setPrinterOpen] = React.useState(false);
+  const printerState = React.useSyncExternalStore(
+    escposManager.subscribe,
+    escposManager.getSnapshot,
+    escposManager.getSnapshot,
+  );
   const { user } = useAuth();
 
   return (
+    <HidScannerProvider>
     <div className="flex min-h-screen bg-[var(--color-background)]">
       {/* Desktop Sidebar */}
       <aside className="hidden w-60 shrink-0 border-r border-[var(--color-border)] lg:block">
@@ -222,13 +232,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="flex items-center gap-3">
-            <span
-              title="Printer Thermal 58mm (Fase 6)"
-              className="hidden items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-muted)] px-2.5 py-1 text-xs font-medium text-[var(--color-muted-foreground)] sm:inline-flex"
+            <button
+              type="button"
+              onClick={() => setPrinterOpen(true)}
+              title="Kelola Printer Thermal 58mm (ESC/POS)"
+              className={cn(
+                'hidden cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors sm:inline-flex focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]',
+                printerState.mode === 'disconnected'
+                  ? 'border-[var(--color-border)] bg-[var(--color-muted)] text-[var(--color-muted-foreground)] hover:bg-slate-200'
+                  : 'border-emerald-200 bg-[var(--color-primary-soft)] text-emerald-800 hover:bg-emerald-100',
+              )}
             >
-              <Printer size={14} aria-hidden="true" />
-              <span>58mm</span>
-            </span>
+              <Printer size={14} weight={printerState.mode === 'disconnected' ? 'regular' : 'bold'} aria-hidden="true" />
+              <span>{printerState.mode === 'disconnected' ? '58mm' : `58mm (${printerState.mode.toUpperCase()})`}</span>
+            </button>
 
             {user ? (
               <div className="flex items-center gap-2 rounded-md border border-[var(--color-border)] bg-white px-2.5 py-1 text-xs">
@@ -247,6 +264,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       <GlobalQuickSearch open={searchOpen} onOpenChange={setSearchOpen} />
+      <PrinterManagerModal open={printerOpen} onOpenChange={setPrinterOpen} />
     </div>
+    </HidScannerProvider>
   );
 }

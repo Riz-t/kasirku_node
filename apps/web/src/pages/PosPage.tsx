@@ -2,6 +2,7 @@ import * as React from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Barcode,
+  Camera,
   MagnifyingGlass,
   Minus,
   PauseCircle,
@@ -44,6 +45,8 @@ import { Input } from '@/components/ui/input';
 import { NumericInput } from '@/components/shared/NumericInput';
 import { ProductCodePill } from '@/components/shared/ProductCodePill';
 import { Receipt58mmModal } from '@/components/receipt/Receipt58mmModal';
+import { CameraScannerModal } from '@/components/scanner/CameraScannerModal';
+import { useHidScannerHandler } from '@/components/scanner/HidScannerContext';
 
 interface CartLine {
   product: ProductDto;
@@ -77,9 +80,10 @@ export function PosPage() {
   const [holdLabel, setHoldLabel] = React.useState('');
   const [heldListOpen, setHeldListOpen] = React.useState(false);
 
-  // Receipt modal
+  // Receipt & Camera modals
   const [completedTrx, setCompletedTrx] = React.useState<TransactionDetailDto | null>(null);
   const [receiptOpen, setReceiptOpen] = React.useState(false);
+  const [cameraOpen, setCameraOpen] = React.useState(false);
 
   // Default PPN dari Pengaturan Toko
   const settingsQuery = useQuery({
@@ -157,6 +161,15 @@ export function PosPage() {
       }
     },
     [addProductToCart],
+  );
+
+  // Daftarkan handler scanner fisik HID khusus halaman POS (prioritas 20)
+  useHidScannerHandler(
+    (code) => {
+      void handleDualCodeLookup(code);
+    },
+    20,
+    !cameraOpen,
   );
 
   const updateQty = (productId: number, nextQty: number) => {
@@ -342,6 +355,7 @@ export function PosPage() {
                 />
                 <input
                   ref={scanInputRef}
+                  data-hid-target="true"
                   autoFocus
                   value={scanInput}
                   onFocus={() => setSearchFocused(true)}
@@ -354,12 +368,25 @@ export function PosPage() {
                     }
                   }}
                   placeholder="Scan barcode / ketik kode harga atau nama produk..."
-                  className="flex h-12 w-full rounded-md border border-[var(--color-input-border)] bg-white pl-10 pr-24 text-sm text-[var(--color-foreground)] placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+                  className="flex h-12 w-full rounded-md border border-[var(--color-input-border)] bg-white pl-10 pr-32 text-sm text-[var(--color-foreground)] placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
                 />
-                <span className="pointer-events-none absolute right-3 top-1/2 flex -translate-y-1/2 items-center gap-1 rounded border border-[var(--color-border)] bg-[var(--color-muted)] px-2 py-0.5 text-[11px] font-medium text-[var(--color-muted-foreground)]">
-                  <Barcode size={13} aria-hidden="true" />
-                  Enter
-                </span>
+                <div className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1.5">
+                  <span className="pointer-events-none hidden items-center gap-1 rounded border border-[var(--color-border)] bg-[var(--color-muted)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--color-muted-foreground)] sm:flex">
+                    <Barcode size={13} aria-hidden="true" />
+                    Enter
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    className="h-9 w-9"
+                    aria-label="Scan barcode dengan kamera (mode berkelanjutan)"
+                    title="Scan Kamera (Tetap Terbuka)"
+                    onClick={() => setCameraOpen(true)}
+                  >
+                    <Camera size={17} weight="bold" aria-hidden="true" />
+                  </Button>
+                </div>
 
                 {searchFocused && scanInput.trim().length > 0 ? (
                   <div className="absolute left-0 right-0 top-[calc(100%+4px)] z-30 max-h-72 overflow-y-auto rounded-md border border-[var(--color-border)] bg-white p-1 shadow-lg">
@@ -904,6 +931,15 @@ export function PosPage() {
               }
             : null
         }
+      />
+      <CameraScannerModal
+        open={cameraOpen}
+        onOpenChange={setCameraOpen}
+        mode="continuous"
+        title="Scanner Kamera Kasir (POS)"
+        onScan={(code) => {
+          void handleDualCodeLookup(code);
+        }}
       />
     </div>
   );
