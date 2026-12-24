@@ -114,4 +114,19 @@
     font-size: 9pt;
     line-height: 1.25;
   }
+
+  body.printing-report .report-print-area,
+  body.printing-report .report-print-area * {
+    visibility: visible;
+  }
+
+  body.printing-report .report-print-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    padding: 12mm;
+    background: #ffffff;
+    color: #000000;
+  }
 }

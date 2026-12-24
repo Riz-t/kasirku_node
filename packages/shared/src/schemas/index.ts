@@ -497,3 +497,75 @@ export interface PurchaseDetailDto extends PurchaseListItem {
     'storeName' | 'storeAddress' | 'storePhone' | 'receiptFooter'
   >;
 }
+
+// ============================================================
+// Fase 7: Dashboard & Reports (WITA)
+// ============================================================
+
+export const reportQuerySchema = z.object({
+  startDate: z.string().regex(ISO_DATE_RE, 'Format tanggal harus YYYY-MM-DD').optional(),
+  endDate: z.string().regex(ISO_DATE_RE, 'Format tanggal harus YYYY-MM-DD').optional(),
+});
+export type ReportQuery = z.infer<typeof reportQuerySchema>;
+
+export interface DashboardKpisDto {
+  salesTodayAmount: number;
+  transactionsTodayCount: number;
+  salesMonthAmount: number;
+  purchasesMonthAmount: number;
+}
+
+export interface DashboardSalesDayDto {
+  date: string; // YYYY-MM-DD WITA
+  label: string; // DD/MM
+  totalAmount: number;
+  transactionCount: number;
+}
+
+export interface DashboardLowStockItem {
+  id: number;
+  name: string;
+  barcode: string | null;
+  kodeHarga: string | null;
+  stock: number;
+}
+
+export interface DashboardSummaryDto {
+  witaDate: string;
+  kpis: DashboardKpisDto;
+  salesLast7Days: DashboardSalesDayDto[];
+  lowStockProducts: DashboardLowStockItem[];
+  lowStockTotalCount: number;
+  recentTransactions: TransactionListItem[];
+}
+
+export interface SalesReportSummaryDto {
+  activeCount: number;
+  subtotalTotal: number;
+  discountTotal: number;
+  taxTotal: number;
+  grandTotal: number;
+  voidedCount: number;
+  voidedAmount: number;
+  byPaymentMethod: Record<PaymentMethod, number>;
+}
+
+export interface SalesReportDto {
+  startDate: string;
+  endDate: string;
+  summary: SalesReportSummaryDto;
+  items: TransactionListItem[];
+}
+
+export interface PurchasesReportSummaryDto {
+  purchaseCount: number;
+  totalQty: number;
+  totalAmount: number;
+}
+
+export interface PurchasesReportDto {
+  startDate: string;
+  endDate: string;
+  summary: PurchasesReportSummaryDto;
+  items: Array<PurchaseListItem & { totalQty: number }>;
+}

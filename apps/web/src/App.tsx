@@ -3,6 +3,7 @@ import { AuthProvider } from '@/hooks/useAuth';
 import { ProtectedRoute, RoleGuard } from '@/components/auth/RouteGuards';
 import { AppShell } from '@/components/layout/AppShell';
 import { AuditLogsPage } from '@/pages/AuditLogsPage';
+import { DashboardPage } from '@/pages/DashboardPage';
 import { FoundationPage } from '@/pages/FoundationPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { PosPage } from '@/pages/PosPage';
@@ -11,6 +12,7 @@ import { ProfilePage } from '@/pages/ProfilePage';
 import { PurchaseDetailPage } from '@/pages/PurchaseDetailPage';
 import { PurchasesNewPage } from '@/pages/PurchasesNewPage';
 import { PurchasesPage } from '@/pages/PurchasesPage';
+import { ReportsPage } from '@/pages/ReportsPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { SuppliersPage } from '@/pages/SuppliersPage';
 import { TransactionDetailPage } from '@/pages/TransactionDetailPage';
@@ -29,7 +31,7 @@ export function App() {
               <ProtectedRoute>
                 <AppShell>
                   <Routes>
-                    <Route path="/" element={<FoundationPage />} />
+                    <Route path="/" element={<DashboardPage />} />
                     <Route path="/pos" element={<PosPage />} />
                     <Route path="/purchases/new" element={<PurchasesNewPage />} />
                     <Route path="/products" element={<ProductsPage />} />
@@ -37,10 +39,7 @@ export function App() {
                     <Route path="/transactions/:id" element={<TransactionDetailPage />} />
                     <Route path="/purchases" element={<PurchasesPage />} />
                     <Route path="/purchases/:id" element={<PurchaseDetailPage />} />
-                    <Route
-                      path="/reports"
-                      element={<FoundationPage sectionTitle="Laporan — Fase 7" />}
-                    />
+                    <Route path="/reports" element={<ReportsPage />} />
                     <Route
                       path="/suppliers"
                       element={
