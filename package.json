@@ -10,7 +10,10 @@
     "test:shared": "pnpm --filter @kasirku/shared test",
     "dev:api": "pnpm --filter @kasirku/api dev",
     "dev:web": "pnpm --filter @kasirku/web dev",
-    "dev": "concurrently -n shared,api,web -c cyan,green,blue \"pnpm --filter @kasirku/shared dev\" \"pnpm --filter @kasirku/api dev\" \"pnpm --filter @kasirku/web dev\""
+    "dev": "concurrently -n shared,api,web -c cyan,green,blue \"pnpm --filter @kasirku/shared dev\" \"pnpm --filter @kasirku/api dev\" \"pnpm --filter @kasirku/web dev\"",
+    "db:generate": "pnpm --filter @kasirku/api prisma:generate",
+    "db:migrate": "pnpm --filter @kasirku/api prisma:migrate:deploy",
+    "db:seed": "pnpm --filter @kasirku/api prisma:seed"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",

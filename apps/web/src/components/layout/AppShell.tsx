@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import {
   ArrowDownLeft,
   ChartBar,
@@ -13,18 +13,26 @@ import {
   Receipt,
   ShieldCheck,
   ShoppingCart,
+  SignOut,
   Storefront,
   Truck,
   UserCircle,
   Users,
   X,
 } from '@phosphor-icons/react';
+import { toast } from 'sonner';
 import { cn } from '@/lib/cn';
+import { useAuth } from '@/hooks/useAuth';
+import { Badge } from '@/components/ui/badge';
 
 interface NavItem {
   label: string;
   to: string;
-  icon: React.ComponentType<{ size?: number; weight?: 'regular' | 'bold' | 'fill'; 'aria-hidden'?: boolean }>;
+  icon: React.ComponentType<{
+    size?: number;
+    weight?: 'regular' | 'bold' | 'fill';
+    'aria-hidden'?: boolean;
+  }>;
 }
 
 // Catatan sesuai ADR-002 & design-system: TIDAK ADA tab Kategori di sidebar.
@@ -46,6 +54,20 @@ const adminNav: NavItem[] = [
 ];
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const isAdmin = user?.role === 'ADMIN';
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+      toast.success('Anda telah keluar.');
+      navigate('/login', { replace: true });
+    } catch {
+      toast.error('Gagal melakukan logout.');
+    }
+  };
+
   const renderLink = (item: NavItem) => {
     const Icon = item.icon;
     return (
@@ -58,7 +80,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           cn(
             'flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]',
             isActive
-              ? 'bg-[var(--color-primary-soft)] text-[var(--color-primary-cta)] font-semibold'
+              ? 'bg-[var(--color-primary-soft)] font-semibold text-[var(--color-primary-cta)]'
               : 'text-[var(--color-muted-foreground)] hover:bg-[var(--color-muted)] hover:text-[var(--color-foreground)]',
           )
         }
@@ -93,23 +115,25 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           {operationalNav.map(renderLink)}
         </div>
 
-        <div className="mt-6 space-y-1">
-          <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            Administrasi
-          </p>
-          {adminNav.map(renderLink)}
-        </div>
+        {isAdmin ? (
+          <div className="mt-6 space-y-1">
+            <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Administrasi
+            </p>
+            {adminNav.map(renderLink)}
+          </div>
+        ) : null}
       </nav>
 
-      <div className="border-t border-[var(--color-border)] p-3">
+      <div className="space-y-1 border-t border-[var(--color-border)] p-3">
         <NavLink
           to="/profile"
           onClick={onNavigate}
           className={({ isActive }) =>
             cn(
-              'flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+              'flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]',
               isActive
-                ? 'bg-[var(--color-primary-soft)] text-[var(--color-primary-cta)]'
+                ? 'bg-[var(--color-primary-soft)] font-semibold text-[var(--color-primary-cta)]'
                 : 'text-[var(--color-muted-foreground)] hover:bg-[var(--color-muted)] hover:text-[var(--color-foreground)]',
             )
           }
@@ -117,6 +141,15 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           <UserCircle size={18} aria-hidden="true" />
           <span>Profil Saya</span>
         </NavLink>
+
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium text-[var(--color-destructive-text)] transition-colors hover:bg-[var(--color-destructive-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-destructive)]"
+        >
+          <SignOut size={18} aria-hidden="true" />
+          <span>Keluar</span>
+        </button>
       </div>
     </div>
   );
@@ -124,6 +157,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = React.useState(false);
+  const { user } = useAuth();
 
   return (
     <div className="flex min-h-screen bg-[var(--color-background)]">
@@ -147,7 +181,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               type="button"
               aria-label="Tutup menu navigasi"
               onClick={() => setMobileOpen(false)}
-              className="absolute right-3 top-3.5 rounded-md p-1 text-[var(--color-muted-foreground)] hover:bg-[var(--color-muted)] cursor-pointer"
+              className="absolute right-3 top-3.5 cursor-pointer rounded-md p-1 text-[var(--color-muted-foreground)] hover:bg-[var(--color-muted)]"
             >
               <X size={18} aria-hidden="true" />
             </button>
@@ -164,7 +198,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               type="button"
               aria-label="Buka menu navigasi"
               onClick={() => setMobileOpen(true)}
-              className="rounded-md p-1.5 text-[var(--color-muted-foreground)] hover:bg-[var(--color-muted)] lg:hidden cursor-pointer"
+              className="cursor-pointer rounded-md p-1.5 text-[var(--color-muted-foreground)] hover:bg-[var(--color-muted)] lg:hidden"
             >
               <List size={20} aria-hidden="true" />
             </button>
@@ -172,7 +206,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               aria-label="Pencarian cepat (Ctrl+K)"
-              className="flex h-9 w-full max-w-xs items-center justify-between gap-3 rounded-md border border-[var(--color-input-border)] bg-[var(--color-background)] px-3 text-sm text-[var(--color-muted-foreground)] transition-colors hover:border-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] cursor-pointer sm:w-72"
+              className="flex h-9 w-full max-w-xs cursor-pointer items-center justify-between gap-3 rounded-md border border-[var(--color-input-border)] bg-[var(--color-background)] px-3 text-sm text-[var(--color-muted-foreground)] transition-colors hover:border-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] sm:w-72"
             >
               <span className="flex items-center gap-2 truncate">
                 <MagnifyingGlass size={15} aria-hidden="true" />
@@ -190,14 +224,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               className="hidden items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-muted)] px-2.5 py-1 text-xs font-medium text-[var(--color-muted-foreground)] sm:inline-flex"
             >
               <Printer size={14} aria-hidden="true" />
-              <span>58mm Siap</span>
+              <span>58mm</span>
             </span>
-            <div className="flex items-center gap-2 rounded-md border border-[var(--color-border)] px-2.5 py-1 text-xs">
-              <span className="font-semibold text-[var(--color-foreground)]">Fondasi Fase 1</span>
-              <span className="rounded bg-[var(--color-primary-soft)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--color-primary-cta)]">
-                DEV
-              </span>
-            </div>
+
+            {user ? (
+              <div className="flex items-center gap-2 rounded-md border border-[var(--color-border)] bg-white px-2.5 py-1 text-xs">
+                <span className="max-w-32 truncate font-semibold text-[var(--color-foreground)]">
+                  {user.name}
+                </span>
+                <Badge variant={user.role === 'ADMIN' ? 'success' : 'info'} className="font-mono text-[10px]">
+                  {user.role}
+                </Badge>
+              </div>
+            ) : null}
           </div>
         </header>
 

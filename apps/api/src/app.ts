@@ -4,7 +4,13 @@ import express from 'express';
 import helmet from 'helmet';
 import { WITA_TIMEZONE, formatWitaDateTime } from '@kasirku/shared';
 import { env } from './config/env.js';
+import { prisma } from './config/prisma.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import { auditLogsRouter } from './modules/auditLogs/auditLogs.routes.js';
+import { authRouter } from './modules/auth/auth.routes.js';
+import { profileRouter } from './modules/profile/profile.routes.js';
+import { settingsRouter } from './modules/settings/settings.routes.js';
+import { usersRouter } from './modules/users/users.routes.js';
 
 export function createApp() {
   const app = express();
@@ -19,16 +25,31 @@ export function createApp() {
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
 
-  app.get('/api/v1/health', (_req, res) => {
+  app.get('/api/v1/health', async (_req, res) => {
     const now = new Date();
-    res.json({
-      status: 'ok',
+    let database: 'connected' | 'disconnected' = 'disconnected';
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+      database = 'connected';
+    } catch {
+      database = 'disconnected';
+    }
+
+    res.status(database === 'connected' ? 200 : 503).json({
+      status: database === 'connected' ? 'ok' : 'degraded',
       service: 'kasirku-api',
+      database,
       timezone: WITA_TIMEZONE,
       witaTime: formatWitaDateTime(now),
       timestamp: now.toISOString(),
     });
   });
+
+  app.use('/api/v1/auth', authRouter);
+  app.use('/api/v1/profile', profileRouter);
+  app.use('/api/v1/users', usersRouter);
+  app.use('/api/v1/settings', settingsRouter);
+  app.use('/api/v1/audit-logs', auditLogsRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
