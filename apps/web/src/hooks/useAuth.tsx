@@ -15,6 +15,7 @@ const AuthContext = React.createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
+  const [userOverride, setUserOverride] = React.useState<AuthUser | null | undefined>(undefined);
 
   const meQuery = useQuery({
     queryKey: ['auth', 'me'],
@@ -33,12 +34,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     retry: false,
   });
 
+  // Reset override when fresh server data arrives (except during explicit logout)
+  const resolvedUser = userOverride !== undefined ? userOverride : (meQuery.data ?? null);
+
   const login = React.useCallback(
     async (input: LoginInput): Promise<AuthUser> => {
       const res = await apiFetch<{ user: AuthUser }>('/api/v1/auth/login', {
         method: 'POST',
         body: JSON.stringify(input),
       });
+      setUserOverride(res.user);
       queryClient.setQueryData(['auth', 'me'], res.user);
       return res.user;
     },
@@ -49,24 +54,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       await apiFetch('/api/v1/auth/logout', { method: 'POST' });
     } finally {
-      queryClient.clear();
+      setUserOverride(null);
+      await queryClient.cancelQueries();
       queryClient.setQueryData(['auth', 'me'], null);
+      queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'auth' });
     }
   }, [queryClient]);
 
   const refreshAuth = React.useCallback(async () => {
+    setUserOverride(undefined);
     await queryClient.invalidateQueries({ queryKey: ['auth', 'me'] });
   }, [queryClient]);
 
   const value = React.useMemo<AuthContextValue>(
     () => ({
-      user: meQuery.data ?? null,
-      isLoading: meQuery.isLoading,
+      user: resolvedUser,
+      isLoading: userOverride === undefined && meQuery.isLoading,
       login,
       logout,
       refreshAuth,
     }),
-    [meQuery.data, meQuery.isLoading, login, logout, refreshAuth],
+    [resolvedUser, userOverride, meQuery.isLoading, login, logout, refreshAuth],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

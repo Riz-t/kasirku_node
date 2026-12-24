@@ -4,8 +4,8 @@ import { ProtectedRoute, RoleGuard } from '@/components/auth/RouteGuards';
 import { AppShell } from '@/components/layout/AppShell';
 import { AuditLogsPage } from '@/pages/AuditLogsPage';
 import { DashboardPage } from '@/pages/DashboardPage';
-import { FoundationPage } from '@/pages/FoundationPage';
 import { LoginPage } from '@/pages/LoginPage';
+import { NotFoundPage } from '@/pages/NotFoundPage';
 import { PosPage } from '@/pages/PosPage';
 import { ProductsPage } from '@/pages/ProductsPage';
 import { ProfilePage } from '@/pages/ProfilePage';
@@ -73,10 +73,7 @@ export function App() {
                       }
                     />
                     <Route path="/profile" element={<ProfilePage />} />
-                    <Route
-                      path="*"
-                      element={<FoundationPage sectionTitle="Halaman Tidak Ditemukan" />}
-                    />
+                    <Route path="*" element={<NotFoundPage />} />
                   </Routes>
                 </AppShell>
               </ProtectedRoute>

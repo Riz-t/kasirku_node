@@ -13,9 +13,11 @@
     "dev": "concurrently -n shared,api,web -c cyan,green,blue \"pnpm --filter @kasirku/shared dev\" \"pnpm --filter @kasirku/api dev\" \"pnpm --filter @kasirku/web dev\"",
     "db:generate": "pnpm --filter @kasirku/api prisma:generate",
     "db:migrate": "pnpm --filter @kasirku/api prisma:migrate:deploy",
-    "db:seed": "pnpm --filter @kasirku/api prisma:seed"
+    "db:seed": "pnpm --filter @kasirku/api prisma:seed",
+    "test:e2e": "node e2e/scripts/prepare-test-db.mjs && pnpm exec playwright test --config=e2e/playwright.config.ts"
   },
   "devDependencies": {
+    "@playwright/test": "^1.51.1",
     "concurrently": "^9.1.2",
     "typescript": "^5.8.2"
   }
