@@ -5,8 +5,10 @@ import { AppShell } from '@/components/layout/AppShell';
 import { AuditLogsPage } from '@/pages/AuditLogsPage';
 import { FoundationPage } from '@/pages/FoundationPage';
 import { LoginPage } from '@/pages/LoginPage';
+import { ProductsPage } from '@/pages/ProductsPage';
 import { ProfilePage } from '@/pages/ProfilePage';
 import { SettingsPage } from '@/pages/SettingsPage';
+import { SuppliersPage } from '@/pages/SuppliersPage';
 import { UsersPage } from '@/pages/UsersPage';
 
 export function App() {
@@ -30,10 +32,7 @@ export function App() {
                       path="/purchases/new"
                       element={<FoundationPage sectionTitle="Pembelian Baru — Fase 5" />}
                     />
-                    <Route
-                      path="/products"
-                      element={<FoundationPage sectionTitle="Produk & Kategori — Fase 3" />}
-                    />
+                    <Route path="/products" element={<ProductsPage />} />
                     <Route
                       path="/transactions"
                       element={<FoundationPage sectionTitle="Riwayat Transaksi — Fase 4" />}
@@ -50,7 +49,7 @@ export function App() {
                       path="/suppliers"
                       element={
                         <RoleGuard roles={['ADMIN']}>
-                          <FoundationPage sectionTitle="Supplier — Fase 3" />
+                          <SuppliersPage />
                         </RoleGuard>
                       }
                     />

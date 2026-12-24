@@ -24,6 +24,7 @@ import { toast } from 'sonner';
 import { cn } from '@/lib/cn';
 import { useAuth } from '@/hooks/useAuth';
 import { Badge } from '@/components/ui/badge';
+import { GlobalQuickSearch } from '@/components/layout/GlobalQuickSearch';
 
 interface NavItem {
   label: string;
@@ -157,6 +158,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = React.useState(false);
+  const [searchOpen, setSearchOpen] = React.useState(false);
   const { user } = useAuth();
 
   return (
@@ -205,6 +207,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
             <button
               type="button"
+              onClick={() => setSearchOpen(true)}
               aria-label="Pencarian cepat (Ctrl+K)"
               className="flex h-9 w-full max-w-xs cursor-pointer items-center justify-between gap-3 rounded-md border border-[var(--color-input-border)] bg-[var(--color-background)] px-3 text-sm text-[var(--color-muted-foreground)] transition-colors hover:border-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] sm:w-72"
             >
@@ -242,6 +245,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <main className="flex-1 p-4 lg:p-6">{children}</main>
       </div>
+
+      <GlobalQuickSearch open={searchOpen} onOpenChange={setSearchOpen} />
     </div>
   );
 }

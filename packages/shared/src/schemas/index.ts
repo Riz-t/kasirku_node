@@ -1,7 +1,24 @@
 import { z } from 'zod';
-import { AUDIT_ACTIONS, DISCOUNT_TYPES, ROLES, type AuditAction, type Role } from '../constants/index.js';
+import {
+  AUDIT_ACTIONS,
+  DISCOUNT_TYPES,
+  ROLES,
+  type AuditAction,
+  type PaymentMethod,
+  type Role,
+  type TransactionStatus,
+} from '../constants/index.js';
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+const optionalTrimmedString = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .nullable()
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : null));
 
 export const loginSchema = z.object({
   username: z.string().trim().min(1, 'Username wajib diisi').max(64),
@@ -141,4 +158,158 @@ export interface PaginationMeta {
 export interface PaginatedResponse<T> {
   items: T[];
   meta: PaginationMeta;
+}
+
+// ============================================================
+// Fase 3: Categories, Suppliers, Products & Universal Search
+// ============================================================
+
+export const createCategorySchema = z.object({
+  name: z.string().trim().min(1, 'Nama kategori wajib diisi').max(100),
+});
+export type CreateCategoryInput = z.infer<typeof createCategorySchema>;
+
+export const updateCategorySchema = createCategorySchema;
+export type UpdateCategoryInput = z.infer<typeof updateCategorySchema>;
+
+export interface CategoryDto {
+  id: number;
+  name: string;
+  productCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const createSupplierSchema = z.object({
+  name: z.string().trim().min(1, 'Nama supplier wajib diisi').max(150),
+  phone: optionalTrimmedString(40),
+  address: optionalTrimmedString(500),
+  notes: optionalTrimmedString(1000),
+});
+export type CreateSupplierInput = z.infer<typeof createSupplierSchema>;
+
+export const updateSupplierSchema = z
+  .object({
+    name: z.string().trim().min(1, 'Nama supplier wajib diisi').max(150).optional(),
+    phone: optionalTrimmedString(40),
+    address: optionalTrimmedString(500),
+    notes: optionalTrimmedString(1000),
+  })
+  .refine((data) => Object.keys(data).length > 0, {
+    message: 'Minimal satu field harus diubah',
+  });
+export type UpdateSupplierInput = z.infer<typeof updateSupplierSchema>;
+
+export const suppliersQuerySchema = paginationQuerySchema;
+export type SuppliersQuery = z.infer<typeof suppliersQuerySchema>;
+
+export interface SupplierOptionDto {
+  id: number;
+  name: string;
+}
+
+export interface SupplierDto {
+  id: number;
+  name: string;
+  phone: string | null;
+  address: string | null;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const createProductSchema = z.object({
+  name: z.string().trim().min(1, 'Nama produk wajib diisi').max(180),
+  categoryId: z.preprocess(
+    (v) => (v === '' || v === undefined ? null : v),
+    z.coerce.number().int().positive().nullable().optional(),
+  ),
+  kodeHarga: optionalTrimmedString(64),
+  barcode: optionalTrimmedString(100),
+  hargaBeli: z.coerce.number().int().min(0, 'Harga beli tidak boleh negatif').default(0),
+  hargaJual: z.coerce.number().int().min(0, 'Harga jual tidak boleh negatif'),
+  stock: z.coerce.number().int().min(0, 'Stok tidak boleh negatif').default(0),
+});
+export type CreateProductInput = z.infer<typeof createProductSchema>;
+
+export const updateProductSchema = z
+  .object({
+    name: z.string().trim().min(1, 'Nama produk wajib diisi').max(180).optional(),
+    categoryId: z.preprocess(
+      (v) => (v === '' ? null : v),
+      z.coerce.number().int().positive().nullable().optional(),
+    ),
+    kodeHarga: optionalTrimmedString(64),
+    barcode: optionalTrimmedString(100),
+    hargaBeli: z.coerce.number().int().min(0, 'Harga beli tidak boleh negatif').optional(),
+    hargaJual: z.coerce.number().int().min(0, 'Harga jual tidak boleh negatif').optional(),
+    stock: z.coerce.number().int().min(0, 'Stok tidak boleh negatif').optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, {
+    message: 'Minimal satu field harus diubah',
+  });
+export type UpdateProductInput = z.infer<typeof updateProductSchema>;
+
+export const productsQuerySchema = paginationQuerySchema.extend({
+  categoryId: z.coerce.number().int().positive().optional(),
+  stockStatus: z.enum(['all', 'low', 'out', 'available']).default('all'),
+  hasBarcode: z.enum(['all', 'yes', 'no']).default('all'),
+});
+export type ProductsQuery = z.infer<typeof productsQuerySchema>;
+
+export const productLookupQuerySchema = z.object({
+  code: z.string().trim().min(1, 'Kode wajib diisi').max(100),
+  includeZeroStock: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((v) => v !== 'false'),
+});
+
+export interface ProductDto {
+  id: number;
+  categoryId: number | null;
+  categoryName: string | null;
+  name: string;
+  kodeHarga: string | null;
+  barcode: string | null;
+  hargaBeli: number;
+  hargaJual: number;
+  stock: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type ProductLookupMatchType =
+  | 'BARCODE'
+  | 'KODE_HARGA_SINGLE'
+  | 'KODE_HARGA_MULTIPLE'
+  | 'NONE';
+
+export interface ProductLookupResponse {
+  matchType: ProductLookupMatchType;
+  items: ProductDto[];
+}
+
+export interface SearchTransactionItem {
+  id: number;
+  invoiceNumber: string;
+  grandTotal: number;
+  status: TransactionStatus;
+  paymentMethod: PaymentMethod;
+  createdAt: string;
+}
+
+export interface SearchPurchaseItem {
+  id: number;
+  purchaseNumber: string;
+  supplierName: string | null;
+  totalAmount: number;
+  createdAt: string;
+}
+
+export interface UniversalSearchResponse {
+  products: ProductDto[];
+  transactions: SearchTransactionItem[];
+  purchases: SearchPurchaseItem[];
+  suppliers: SupplierOptionDto[];
 }
