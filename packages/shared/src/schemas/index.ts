@@ -437,3 +437,63 @@ export interface HeldCartResumeResponse {
   items: ResumedHeldCartItem[];
   warnings: string[];
 }
+
+// ============================================================
+// Fase 5: Purchases (Stok Masuk)
+// ============================================================
+
+export const createPurchaseItemSchema = z.object({
+  productId: z.coerce.number().int().positive(),
+  qty: z.coerce.number().int().min(1, 'Kuantitas minimal 1'),
+  unitCost: z.coerce.number().int().min(0, 'Harga beli tidak boleh negatif'),
+});
+export type CreatePurchaseItemInput = z.infer<typeof createPurchaseItemSchema>;
+
+export const createPurchaseSchema = z.object({
+  supplierId: z.preprocess(
+    (v) => (v === '' || v === undefined ? null : v),
+    z.coerce.number().int().positive().nullable().optional(),
+  ),
+  notes: optionalTrimmedString(1000),
+  items: z.array(createPurchaseItemSchema).min(1, 'Minimal 1 item pembelian'),
+});
+export type CreatePurchaseInput = z.infer<typeof createPurchaseSchema>;
+
+export const purchasesQuerySchema = paginationQuerySchema.extend({
+  supplierId: z.coerce.number().int().positive().optional(),
+  startDate: z.string().regex(ISO_DATE_RE, 'Format tanggal harus YYYY-MM-DD').optional(),
+  endDate: z.string().regex(ISO_DATE_RE, 'Format tanggal harus YYYY-MM-DD').optional(),
+});
+export type PurchasesQuery = z.infer<typeof purchasesQuerySchema>;
+
+export interface PurchaseItemDto {
+  id: number;
+  productId: number;
+  productName: string;
+  productBarcode: string | null;
+  productKodeHarga: string | null;
+  unitCost: number;
+  qty: number;
+  subtotal: number;
+}
+
+export interface PurchaseListItem {
+  id: number;
+  purchaseNumber: string;
+  supplierId: number | null;
+  supplierName: string | null;
+  createdById: number;
+  createdByName: string;
+  notes: string | null;
+  totalAmount: number;
+  itemCount: number;
+  createdAt: string;
+}
+
+export interface PurchaseDetailDto extends PurchaseListItem {
+  items: PurchaseItemDto[];
+  store: Pick<
+    StoreSettingsDto,
+    'storeName' | 'storeAddress' | 'storePhone' | 'receiptFooter'
+  >;
+}

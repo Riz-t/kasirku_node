@@ -8,6 +8,9 @@ import { LoginPage } from '@/pages/LoginPage';
 import { PosPage } from '@/pages/PosPage';
 import { ProductsPage } from '@/pages/ProductsPage';
 import { ProfilePage } from '@/pages/ProfilePage';
+import { PurchaseDetailPage } from '@/pages/PurchaseDetailPage';
+import { PurchasesNewPage } from '@/pages/PurchasesNewPage';
+import { PurchasesPage } from '@/pages/PurchasesPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { SuppliersPage } from '@/pages/SuppliersPage';
 import { TransactionDetailPage } from '@/pages/TransactionDetailPage';
@@ -28,17 +31,12 @@ export function App() {
                   <Routes>
                     <Route path="/" element={<FoundationPage />} />
                     <Route path="/pos" element={<PosPage />} />
-                    <Route
-                      path="/purchases/new"
-                      element={<FoundationPage sectionTitle="Pembelian Baru — Fase 5" />}
-                    />
+                    <Route path="/purchases/new" element={<PurchasesNewPage />} />
                     <Route path="/products" element={<ProductsPage />} />
                     <Route path="/transactions" element={<TransactionsPage />} />
                     <Route path="/transactions/:id" element={<TransactionDetailPage />} />
-                    <Route
-                      path="/purchases"
-                      element={<FoundationPage sectionTitle="Riwayat Pembelian — Fase 5" />}
-                    />
+                    <Route path="/purchases" element={<PurchasesPage />} />
+                    <Route path="/purchases/:id" element={<PurchaseDetailPage />} />
                     <Route
                       path="/reports"
                       element={<FoundationPage sectionTitle="Laporan — Fase 7" />}

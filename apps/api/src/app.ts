@@ -12,6 +12,7 @@ import { categoriesRouter } from './modules/categories/categories.routes.js';
 import { heldCartsRouter } from './modules/heldCarts/heldCarts.routes.js';
 import { productsRouter } from './modules/products/products.routes.js';
 import { profileRouter } from './modules/profile/profile.routes.js';
+import { purchasesRouter } from './modules/purchases/purchases.routes.js';
 import { searchRouter } from './modules/search/search.routes.js';
 import { settingsRouter } from './modules/settings/settings.routes.js';
 import { suppliersRouter } from './modules/suppliers/suppliers.routes.js';
@@ -61,6 +62,7 @@ export function createApp() {
   app.use('/api/v1/products', productsRouter);
   app.use('/api/v1/held-carts', heldCartsRouter);
   app.use('/api/v1/transactions', transactionsRouter);
+  app.use('/api/v1/purchases', purchasesRouter);
   app.use('/api/v1/search', searchRouter);
 
   app.use(notFoundHandler);
