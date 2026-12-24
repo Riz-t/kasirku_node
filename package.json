@@ -1,0 +1,19 @@
+{
+  "name": "kasirku",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build:shared": "pnpm --filter @kasirku/shared build",
+    "build": "pnpm --filter @kasirku/shared build && pnpm --filter @kasirku/api build && pnpm --filter @kasirku/web build",
+    "typecheck": "pnpm --filter @kasirku/shared typecheck && pnpm --filter @kasirku/api typecheck && pnpm --filter @kasirku/web typecheck",
+    "test:shared": "pnpm --filter @kasirku/shared test",
+    "dev:api": "pnpm --filter @kasirku/api dev",
+    "dev:web": "pnpm --filter @kasirku/web dev",
+    "dev": "concurrently -n shared,api,web -c cyan,green,blue \"pnpm --filter @kasirku/shared dev\" \"pnpm --filter @kasirku/api dev\" \"pnpm --filter @kasirku/web dev\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.8.2"
+  }
+}
